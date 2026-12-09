@@ -5,7 +5,6 @@ import {
     CONFIG, makeRng, newRound, step, positions, checkSlump, finalScore, exportLog, stiffness,
 } from './sim.js';
 
-const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbzVgNQ-tdaecK_SkTGJvDT8SbHkFCeOf-atTiJKkU5BP2LwwLHV4vEBY8gN5io11rW2vw/exec';
 // Rounds sent to our Vercel function (api/submit.js), which forwards them to
 // Google Sheets. The real Apps Script URL lives in Vercel's SCRIPT_URL env var.
 const SUBMIT_URL = '/api/submit';
