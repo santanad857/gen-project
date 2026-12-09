@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Wet Wall</title>
+  <link rel="icon" href="data:,">
+  <style>
+    :root {
+      --bg: #f6f3ee;
+      --ink: #1f1d1a;
+      --muted: #6b665f;
+      --clay: #b9835a;
+      --clay-edge: #7d5434;
+      --accent: #2f6f8f;
+      --bad: #b23a2e;
+      --card: #fffdf9;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+    }
+
+    main {
+      max-width: 560px;
+      margin: 0 auto;
+      padding: 16px;
+    }
+
+    h1 {
+      font-size: 1.6rem;
+      margin: 8px 0 4px;
+    }
+
+    h2 {
+      font-size: 1.15rem;
+      margin: 0;
+    }
+
+    p,
+    li {
+      line-height: 1.45;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid #e4ddd2;
+      border-radius: 12px;
+      padding: 16px;
+      margin: 12px 0;
+    }
+
+    .muted {
+      color: var(--muted);
+      font-size: .92rem;
+    }
+
+    button {
+      font: inherit;
+      border: 0;
+      border-radius: 10px;
+      padding: 12px 18px;
+      cursor: pointer;
+    }
+
+    button.primary {
+      background: var(--accent);
+      color: #fff;
+    }
+
+    button.secondary {
+      background: #e8e1d6;
+      color: var(--ink);
+    }
+
+    button:disabled {
+      opacity: .45;
+      cursor: default;
+    }
+
+    input[type=text] {
+      font: inherit;
+      padding: 10px;
+      border: 1px solid #d6cdbf;
+      border-radius: 8px;
+      width: 100%;
+    }
+
+    .hud {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      margin: 8px 0;
+    }
+
+    .controls {
+      display: flex;
+      gap: 10px;
+      margin: 10px 0;
+    }
+
+    .controls button {
+      flex: 1;
+    }
+
+    canvas {
+      width: 100%;
+      background: #fff;
+      border: 1px solid #e4ddd2;
+      border-radius: 12px;
+      touch-action: manipulation;
+      cursor: pointer;
+      display: block;
+    }
+
+    #pokes {
+      list-style: none;
+      padding: 0;
+      margin: 6px 0 0;
+      font-size: .92rem;
+      max-height: 170px;
+      overflow: auto;
+    }
+
+    #pokes li {
+      padding: 2px 0;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    .result {
+      font-size: 1.05rem;
+    }
+
+    .bad {
+      color: var(--bad);
+      font-weight: 600;
+    }
+
+    .guide {
+      background: var(--card);
+      border: 1px solid #e4ddd2;
+      border-radius: 10px;
+      padding: 8px 12px;
+      margin: 10px 0 6px;
+      font-size: .9rem;
+      line-height: 1.5;
+    }
+  </style>
+</head>
+
+<body>
+  <main>
+
+    <!-- Intro -->
+    <section id="intro">
+      <h1>Wet Wall</h1>
+      <p class="muted">A short game for my cognitive science project. About 5-8 minutes, and anonymous if you'd like.
+      </p>
+      <div class="card">
+        <h2>How to play</h2>
+        <ul>
+          <li>You're stacking layers of <b>wet clay</b> to build the tallest wall you can.</li>
+          <li>Each turn, choose one:
+            <ul>
+              <li><b>Build</b>: add a fresh, wet layer on top.</li>
+              <li><b>Wait</b>: let everything dry for a turn.</li>
+              <li><b>Poke</b>: tap a layer to measure how firm it is (fresh clay = <span class="sMin">1</span>,
+                fully dry = <span class="sMax">30</span>).</li>
+            </ul>
+          </li>
+          <li><b>Too wet:</b> wet layers are soft. If a layer gets squished too much by the weight above it, the wall
+            <b>slumps</b>.
+          </li>
+          <li><b>Too dry:</b> fresh clay doesn't stick to a layer that has already dried out. That joint is weak, and at
+            the end everything above it falls off.</li>
+          <li>Each round, the clay dries at a <b>different hidden speed</b>. Watch how much the layers squish (compare
+            them to the dashed lines) and poke to figure it out.</li>
+          <li><b>Every action, including poking, lets the clay dry for one turn.</b> There's no timer, so take as long
+            as you like to decide.</li>
+          <li>Each round has <span class="nTurns">15</span> turns. At the end, a weight is placed on top. <b>Your score
+              is the number of layers still standing.</b></li>
+        </ul>
+      </div>
+      <div class="card">
+        <h2>Reading firmness</h2>
+        <ul>
+          <li><b>To avoid slumping:</b> a layer needs firmness of at least <b><span class="perLayer">4</span></b> for
+            every layer resting on it. That's <span class="perLayer">4</span> to hold 1 layer,
+            <span class="perLayer2">8</span> for 2, <span class="perLayer3">12</span> for 3, and so on.
+          </li>
+          <li><b>To avoid weak joints:</b> only build on the top layer while its firmness is below about
+            <b><span class="tooDry">9.7</span></b>. Any firmer and the new layer won't stick.
+          </li>
+          <li>The final weight counts as <span class="finalLayers">one extra layer</span> on top.</li>
+        </ul>
+        <p class="muted">This guide stays on screen while you play.</p>
+        <p class="muted">1 practice round, then 6 real rounds.</p>
+      </div>
+      <div class="card">
+        <label for="nickname">First name (optional, so I know who played)</label>
+        <input id="nickname" type="text" maxlength="40" autocomplete="off">
+      </div>
+      <button id="startBtn" class="primary">Start practice round</button>
+    </section>
+
+    <!-- Game -->
+    <section id="game" class="hidden">
+      <div class="hud">
+        <h2 id="roundLabel">Practice round</h2>
+        <span id="turnLabel" class="muted">Turn 0 / 15</span>
+      </div>
+      <canvas id="wall" width="560" height="560" aria-label="The wall. Tap a layer to poke it."></canvas>
+      <div class="controls">
+        <button id="buildBtn" class="primary">Build</button>
+        <button id="waitBtn" class="secondary">Wait</button>
+      </div>
+      <div class="guide" id="guide"></div>
+      <p class="muted" style="margin:0">Tap a layer to poke it. Every action lets the clay dry for one turn.</p>
+      <ul id="pokes"></ul>
+    </section>
+
+    <!-- Round result -->
+    <section id="result" class="hidden">
+      <div class="card">
+        <h2 id="resultTitle">Round over</h2>
+        <p id="resultText" class="result"></p>
+      </div>
+      <button id="nextBtn" class="primary">Next round</button>
+    </section>
+
+    <!-- Done -->
+    <section id="done" class="hidden">
+      <h1>Thanks for playing!</h1>
+      <div class="card">
+        <p id="doneText"></p>
+        <p id="sendStatus" class="muted"></p>
+      </div>
+    </section>
+
+  </main>
+  <script type="module" src="game.js"></script>
+</body>
+
+</html>

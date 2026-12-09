@@ -1,0 +1,32 @@
+// Google Apps Script: receives one finished round per POST from game.js and
+// appends it as a row in the "data" sheet of the spreadsheet this script is bound to.
+// Deploy: Extensions → Apps Script (from the Sheet) → paste this → Deploy → New deployment
+//   → type "Web app", Execute as "Me", Who has access "Anyone" → copy the /exec URL into game.js.
+
+const HEADER = ['received', 'playerId', 'nickname', 'practice', 'roundIndex', 'k', 'score',
+                'nLayers', 'slumpedAt', 'nSteps', 'clientTime', 'json'];
+
+function doPost(e) {
+  const lock = LockService.getScriptLock();
+  lock.waitLock(10000);   // avoid two simultaneous players writing to the same row
+  try {
+    const ss = SpreadsheetApp.getActiveSpreadsheet();
+    const sheet = ss.getSheetByName('data') || ss.insertSheet('data');
+    if (sheet.getLastRow() === 0) sheet.appendRow(HEADER);
+
+    const raw = e.postData.contents;
+    const d = JSON.parse(raw);
+    sheet.appendRow([
+      new Date(), d.playerId, d.nickname || '', d.practice, d.roundIndex, d.k, d.score,
+      (d.layers || []).length, d.slumpedAt, (d.log || []).length, d.clientTime, raw,
+    ]);
+    return ContentService.createTextOutput('ok');
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+// Lets you check the deployment in a browser: opening the /exec URL should show "alive".
+function doGet() {
+  return ContentService.createTextOutput('alive');
+}
