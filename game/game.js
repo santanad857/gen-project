@@ -5,8 +5,11 @@ import {
     CONFIG, makeRng, newRound, step, positions, checkSlump, finalScore, exportLog, stiffness,
 } from './sim.js';
 
-// Paste the Google Apps Script web app URL here (ends in /exec).
-const SCRIPT_URL = 'PASTE_YOUR_APPS_SCRIPT_URL_HERE';
+const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbzVgNQ-tdaecK_SkTGJvDT8SbHkFCeOf-atTiJKkU5BP2LwwLHV4vEBY8gN5io11rW2vw/exec';
+// Rounds sent to our Vercel function (api/submit.js), which forwards them to
+// Google Sheets. The real Apps Script URL lives in Vercel's SCRIPT_URL env var.
+const SUBMIT_URL = '/api/submit';
+
 
 // Fixed round list, identical for every player. Index 0 is practice.
 // k values span the range where the tuning showed the best schedule changes with k.
@@ -214,11 +217,10 @@ function explain(st, score) {
 
 async function sendLog(payload) {
     allLogs.push(payload);
-    try { localStorage.setItem('wetwall_logs', JSON.stringify(allLogs)); } catch (_) { /* storage unavailable */ }
-    if (SCRIPT_URL.startsWith('PASTE_')) { console.warn('SCRIPT_URL not set; log kept locally', payload); return; }
     try {
-        // text/plain + no-cors avoids a CORS preflight, which Apps Script does not answer
-        await fetch(SCRIPT_URL, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify(payload) });
+        // Same-origin request, so (unlike posting to Apps Script directly) we can see whether it worked.
+        const res = await fetch(SUBMIT_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify(payload) });
+        if (!res.ok) throw new Error(`submit failed: ${res.status} ${await res.text()}`);
     } catch (err) {
         sendFailures++;
         console.error('send failed', err);
@@ -246,11 +248,9 @@ function endRound() {
 function finish() {
     const realCount = ROUNDS.length - 1;
     $('doneText').innerHTML = `Your total across ${realCount} rounds: <b>${totalScore} layers</b>.`;
-    $('sendStatus').textContent = SCRIPT_URL.startsWith('PASTE_')
-        ? `Test mode: SCRIPT_URL is not set, so results were only saved in this browser. Player ID: ${playerId}`
-        : sendFailures
-            ? `Some results didn't send (${sendFailures}). Please screenshot this and send it to David: ${playerId}`
-            : `Your results were sent. Player ID: ${playerId}`;
+    $('sendStatus').textContent = sendFailures
+        ? `Some results didn't send (${sendFailures}). Please screenshot this and send it to David: ${playerId}`
+        : `Your results were sent. Player ID: ${playerId}`;
     show('done');
 }
 

@@ -16,10 +16,16 @@ function doPost(e) {
 
     const raw = e.postData.contents;
     const d = JSON.parse(raw);
+    // Reject anything that isn't a real game log.
+    if (!d || typeof d.playerId !== 'string' || !Array.isArray(d.log) || !d.cfg) {
+      return ContentService.createTextOutput('rejected');
+    }
+    // Text starting with = + - @ would become a live formula in Sheets; prefix ' to keep it plain text.
+    const safe = v => (typeof v === 'string' && /^[=+\-@]/.test(v)) ? "'" + v : v;
     sheet.appendRow([
       new Date(), d.playerId, d.nickname || '', d.practice, d.roundIndex, d.k, d.score,
       (d.layers || []).length, d.slumpedAt, (d.log || []).length, d.clientTime, raw,
-    ]);
+    ].map(safe));
     return ContentService.createTextOutput('ok');
   } finally {
     lock.releaseLock();
