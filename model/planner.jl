@@ -27,7 +27,8 @@ hold its load plus the final weight one turn from now. Otherwise wait.
 function base_policy(placed::AbstractVector, t, k, cfg::Config)
     moisture(placed[end], t, k) >= cfg.M_BOND || return :wait
     after = vcat(placed, t)
-    return check_slump(after, t + 1, k, cfg; extra_load = cfg.FINAL_LOAD) === nothing ? :build : :wait
+    # must survive next turn with no extra weight, and the final load test at the end of the round
+    return (check_slump(after, t + 1, k, cfg) === nothing && check_slump(after, cfg.N_TURNS, k, cfg; extra_load = cfg.FINAL_LOAD) === nothing) ? :build : :wait
 end
 
 """

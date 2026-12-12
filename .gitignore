@@ -4,3 +4,5 @@
 /model/test_physics.jl
 /model/test_inference.jl
 /model/test_planner.jl
+run_all.ps1
+data/raw_export_old.tsv
