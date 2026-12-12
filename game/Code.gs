@@ -1,7 +1,10 @@
-// Google Apps Script: receives one finished round per POST from game.js and
-// appends it as a row in the "data" sheet of the spreadsheet this script is bound to.
-// Deploy: Extensions → Apps Script (from the Sheet) → paste this → Deploy → New deployment
-//   → type "Web app", Execute as "Me", Who has access "Anyone" → copy the /exec URL into game.js.
+// Google Apps Script: receives one finished round per POST (forwarded by api/submit.js) and
+// appends it as a row in the "data" tab of the spreadsheet with SHEET_ID.
+// Deploy: Deploy → New deployment → type "Web app", Execute as "Me", Who has access "Anyone"
+//   → put the /exec URL in Vercel's SCRIPT_URL environment variable.
+
+// The ID from the spreadsheet's URL: docs.google.com/spreadsheets/d/<SHEET_ID>/edit
+const SHEET_ID = '';
 
 const HEADER = ['received', 'playerId', 'nickname', 'practice', 'roundIndex', 'k', 'score',
                 'nLayers', 'slumpedAt', 'nSteps', 'clientTime', 'json'];
@@ -10,7 +13,7 @@ function doPost(e) {
   const lock = LockService.getScriptLock();
   lock.waitLock(10000);   // avoid two simultaneous players writing to the same row
   try {
-    const ss = SpreadsheetApp.getActiveSpreadsheet();
+    const ss = SpreadsheetApp.openById(SHEET_ID);
     const sheet = ss.getSheetByName('data') || ss.insertSheet('data');
     if (sheet.getLastRow() === 0) sheet.appendRow(HEADER);
 

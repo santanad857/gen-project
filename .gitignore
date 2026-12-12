@@ -1,3 +1,6 @@
 .DS_Store
 .ipynb_checkpoints/
 .env
+/model/test_physics.jl
+/model/test_inference.jl
+/model/test_planner.jl
